@@ -114,4 +114,5 @@ MFAAvalonia 没有"资源侧声明自定义页面"的机制，任何界面都必
   - **本地** `tools/sync-upstream.sh`：默认「fetch 上游 + 对齐 `myfork` + 合并」，`--check` 只报告落后多少（落后退出码 1，可拿去做通知/定时），`--push` 推回 `myfork`，`--build`/`--deploy` 顺带 publish 及部署到 MBCCtools 根目录（内置 §5 那两个坑的防护：只覆盖构建产物、拦住根目录残留的 `MFAAvalonia.Core.dll`、程序在跑就拒绝部署）。它先快进到 `myfork` 的合并结果再补合，避免云端和本地各合一份而分叉；本地合完**建议带 `--push`**。
   - 同步（`upstream-sync.yml`）只合代码、不构建：合并后仍要在本机跑一次 `--deploy`（或 `--build` 后手动按 §5 部署）。
   - 发版线（2026-10-10 起）：推 `v*` tag 触发 `Release.yml`（fork 侧只保留 Windows / macOS 各 x64+arm64，见 §3），云端打包四个包并创建/更新对应 Release。**发版一律走云端 workflow，不要在本地 publish 后手发**（2026-10-10 用户定），两边对同一个 tag 各发一次会互相覆盖。
+- ⚠ **硬编码版本号那行以上游为准**（2026-12-13 定，起因 issue #3）：`MFAAvalonia/ViewModels/Windows/RootViewModel.cs` 里的 `return "v2.16.x";` 上游每次发版都会改；本 fork 若把同一行改成自己的标记（如 `v2.16.6-beta.2（含 #291 修复）`），就成了"两边各自改写同一行"，每次上游发版必冲突、同步机器人天天刷 issue。合并冲到这一行时**取上游的值**，本地修复的存在感写到提交信息 / Release 说明里，别再塞进版本字符串（`tools/sync-upstream.sh` 的 `app_version()` 正是从这行读版本）。
 - ⚠ 每次跟进后核对 `MFAAvalonia.csproj` 的 `Maa.Framework.Runtimes` 版本，与 MBCCtools 侧 `pip install MaaFw==<对应版本>` 保持一致，否则 Custom 节点协议不匹配连不上。
